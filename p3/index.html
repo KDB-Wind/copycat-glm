@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN" data-zcode-design>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="聚餐拼单后输入总额和人数，一秒算出每人应付多少，并生成一条能直接发群里的 AA 转账文案。">
+<meta name="color-scheme" content="light">
+<title>AA 分账计算 · 每人该给多少，一秒算清</title>
+<style>
+  :root{
+    --bg:#f8f6f2; --card:#ffffff; --ink:#221d16; --muted:#7a7268; --line:#e8e2d9;
+    --accent:#c96a12; --accent-weak:#faeee0;
+    --radius:14px; --input-font:16px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;}
+  body{
+    font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.55;
+  }
+  .wrap{max-width:520px; margin:0 auto; padding:20px 16px calc(28px + env(safe-area-inset-bottom));}
+  header{display:flex; gap:12px; align-items:flex-start; margin-bottom:18px;}
+  .logo{flex:0 0 auto; width:44px; height:44px; border-radius:12px; background:var(--accent); display:flex; align-items:center; justify-content:center;}
+  .logo svg{width:24px; height:24px; stroke:#fff; fill:none;}
+  h1{font-size:21px; line-height:1.3; margin:0;}
+  .sub{margin:2px 0 0; font-size:14px; color:var(--muted);}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:14px; margin-bottom:14px;}
+  label.small{display:block; font-size:13px; color:var(--muted); margin-bottom:6px;}
+  input{
+    width:100%; min-height:46px; padding:10px 12px; font-size:var(--input-font);
+    font-family:inherit; color:var(--ink); background:#fafaf8; border:1px solid var(--line);
+    border-radius:10px; outline:none;
+  }
+  input:focus{border-color:var(--accent);}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;}
+  .result{text-align:center; padding:6px 0 2px;}
+  .result .label{font-size:13px; color:var(--muted);}
+  .result .amount{font-size:44px; font-weight:700; letter-spacing:-1px; font-variant-numeric:tabular-nums; color:var(--accent); line-height:1.15; margin:2px 0 4px; word-break:break-all;}
+  .result .amount.dim{color:var(--muted); font-size:28px; letter-spacing:0;}
+  .checkline{font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums;}
+  .checkline .warn{color:#b45309; font-weight:600;}
+  .actions{display:flex; gap:10px; margin-top:14px;}
+  button{
+    min-height:46px; border-radius:10px; font-size:15px; font-family:inherit; cursor:pointer;
+    border:1px solid var(--line); background:#fff; color:var(--ink); padding:0 14px;
+  }
+  button.primary{flex:1; background:var(--accent); border-color:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; gap:8px;}
+  button.primary svg{width:18px; height:18px; stroke:#fff; fill:none;}
+  button:active{transform:translateY(1px);}
+  .preview{
+    margin-top:12px; background:#fafaf8; border:1px dashed var(--line); border-radius:10px;
+    padding:10px 12px; font-size:13.5px; color:#4c463d; white-space:pre-wrap; word-break:break-word;
+  }
+  footer{font-size:12.5px; color:var(--muted); margin-top:20px;}
+  footer p{margin:4px 0;}
+  footer a{color:var(--accent); text-decoration:none;}
+  .badge{display:inline-block; border:1px solid var(--line); border-radius:999px; padding:2px 10px; font-size:12px; background:#fff;}
+  #toast{
+    position:fixed; left:50%; bottom:32px; transform:translateX(-50%) translateY(16px);
+    background:#22242c; color:#fff; font-size:14px; padding:10px 18px; border-radius:999px;
+    opacity:0; pointer-events:none; transition:all .2s ease; max-width:86vw; z-index:10;
+  }
+  #toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 7.5c0-1.5 1.8-2.5 5-2.5s5 1 5 2.5-1.8 2.5-5 2.5-5 1-5 2.5 1.8 2.5 5 2.5 5 1 5 2.5-1.8 2.5-5 2.5-5-1-5-2.5"/></svg>
+    </div>
+    <div>
+      <h1>AA 分账计算</h1>
+      <p class="sub">给聚餐、拼单、包车结账的人：输入总额和人数，算出每人应付多少，并生成一条能直接发群里的转账文案。</p>
+    </div>
+  </header>
+
+  <div class="card">
+    <label class="small" for="scene">这顿 / 这单叫什么（可留空）</label>
+    <input id="scene" type="text" placeholder="例：周五火锅局" maxlength="30">
+    <div class="grid2">
+      <div>
+        <label class="small" for="total">总金额（元）</label>
+        <input id="total" type="number" inputmode="decimal" min="0" step="0.01" placeholder="238.50">
+      </div>
+      <div>
+        <label class="small" for="people">参与人数</label>
+        <input id="people" type="number" inputmode="numeric" min="1" step="1" placeholder="6">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="result">
+      <div class="label">每人应付</div>
+      <div class="amount dim" id="per">—</div>
+      <div class="checkline" id="check"></div>
+    </div>
+    <div class="preview" id="preview" hidden></div>
+    <div class="actions">
+      <button class="primary" id="copyBtn" type="button">
+        <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>
+        复制群通知文案
+      </button>
+    </div>
+  </div>
+
+  <footer>
+    <p id="buyLine"></p>
+    <p>边界：这里只算「总额 ÷ 人数」的四舍五入，不含小费、税费、折扣规则；有人多付过、有人没到场这类复杂分账，请手动调整总额后再算。</p>
+    <p>所有内容只保存在你自己浏览器的本地，不会上传到任何服务器。<a href="../">← 今晚的三件小工具</a></p>
+  </footer>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+var BUY_URL = "";
+
+function $(id){ return document.getElementById(id); }
+var sceneEl = $("scene"), totalEl = $("total"), peopleEl = $("people");
+var perEl = $("per"), checkEl = $("check"), previewEl = $("preview"), toastEl = $("toast"), toastTimer = null;
+var state = { per: null, text: "" };
+
+function toast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 1600);
+}
+
+function fallbackCopy(text){
+  var t = document.createElement("textarea");
+  t.value = text; t.style.position = "fixed"; t.style.opacity = "0";
+  document.body.appendChild(t); t.focus(); t.select();
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+  document.body.removeChild(t);
+  return ok;
+}
+function copyText(text, cb){
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){ cb(true); }, function(){ cb(fallbackCopy(text)); });
+  } else { cb(fallbackCopy(text)); }
+}
+
+function fmt(n){ return n.toFixed(2); }
+function trimZeros(n){ return String(parseFloat(n.toFixed(2))); }
+
+function update(){
+  var total = parseFloat(totalEl.value);
+  var people = parseInt(peopleEl.value, 10);
+  var ok = isFinite(total) && total > 0 && isFinite(people) && people >= 1;
+
+  if (!ok){
+    perEl.textContent = "—";
+    perEl.classList.add("dim");
+    checkEl.innerHTML = "填好总金额和人数后自动计算。";
+    previewEl.hidden = true;
+    state.per = null; state.text = "";
+    save();
+    return;
+  }
+
+  var per = Math.round(total * 100 / people) / 100;
+  var collected = Math.round(per * people * 100) / 100;
+  var delta = Math.round((collected - total) * 100) / 100;
+
+  perEl.textContent = "¥" + fmt(per);
+  perEl.classList.remove("dim");
+  var note = "按每人 ¥" + fmt(per) + " 收，" + people + " 人合计 ¥" + fmt(collected);
+  if (delta > 0){
+    note += "，比总额<b class='warn'>多 ¥" + fmt(delta) + "</b>（收钱的人记得把零头退回去）。";
+  } else if (delta < 0){
+    note += "，比总额<b class='warn'>少 ¥" + fmt(-delta) + "</b>（差的那点零头收钱的人自己贴）。";
+  } else {
+    note += "，正好不多不少。";
+  }
+  checkEl.innerHTML = note;
+
+  var scene = sceneEl.value.trim();
+  state.text = "【" + (scene || "今天这单") + "】总共 ¥" + fmt(total) + "，" +
+    people + " 人均摊，每人 ¥" + fmt(per) +
+    "。麻烦大家把 ¥" + fmt(per) + " 转给我，备注一下名字，谢谢！";
+  previewEl.textContent = state.text;
+  previewEl.hidden = false;
+  state.per = per;
+  save();
+}
+
+function save(){
+  try {
+    localStorage.setItem("splitbill.last", JSON.stringify({
+      scene: sceneEl.value, total: totalEl.value, people: peopleEl.value
+    }));
+  } catch (e) {}
+}
+
+[$("scene"), totalEl, peopleEl].forEach(function(el){
+  el.addEventListener("input", update);
+});
+
+$("copyBtn").addEventListener("click", function(){
+  if (!state.text){ toast("先填总金额和人数"); return; }
+  copyText(state.text, function(ok){ toast(ok ? "已复制，去粘贴到群里吧" : "复制失败，请长按文案手动复制"); });
+});
+
+try {
+  var last = JSON.parse(localStorage.getItem("splitbill.last") || "{}");
+  if (typeof last.scene === "string") sceneEl.value = last.scene;
+  if (typeof last.total === "string") totalEl.value = last.total;
+  if (typeof last.people === "string") peopleEl.value = last.people;
+} catch (e) {}
+update();
+
+var buyLine = $("buyLine");
+if (BUY_URL){
+  var a = document.createElement("a");
+  a.href = BUY_URL; a.textContent = "购买正式版";
+  buyLine.appendChild(a);
+} else {
+  buyLine.innerHTML = '<span class="badge">内测免费</span> 收藏本页，随用随开。';
+}
+</script>
+</body>
+</html>
