@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="zh-CN" data-zcode-design>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="从 PDF、网页、微信复制出来的乱文本，一键去空行、去多余空格、全角转半角、中文标点转英文、加行号。">
+<meta name="color-scheme" content="light">
+<title>文本清洗台 · 乱文本一键变干净</title>
+<style>
+  :root{
+    --bg:#f3f7f6; --card:#ffffff; --ink:#1a2220; --muted:#6d7a77; --line:#e2e8e6;
+    --accent:#0e9d8a; --accent-weak:#e6f5f2;
+    --radius:14px; --input-font:16px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;}
+  body{
+    font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.55;
+  }
+  .wrap{max-width:520px; margin:0 auto; padding:20px 16px calc(28px + env(safe-area-inset-bottom));}
+  header{display:flex; gap:12px; align-items:flex-start; margin-bottom:18px;}
+  .logo{flex:0 0 auto; width:44px; height:44px; border-radius:12px; background:var(--accent); display:flex; align-items:center; justify-content:center;}
+  .logo svg{width:24px; height:24px; stroke:#fff; fill:none;}
+  h1{font-size:21px; line-height:1.3; margin:0;}
+  .sub{margin:2px 0 0; font-size:14px; color:var(--muted);}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:14px; margin-bottom:14px;}
+  label.small{display:block; font-size:13px; color:var(--muted); margin-bottom:6px;}
+  textarea{
+    width:100%; min-height:130px; resize:vertical; padding:12px; font-size:var(--input-font);
+    font-family:inherit; color:var(--ink); background:#fafafa; border:1px solid var(--line);
+    border-radius:10px; outline:none;
+  }
+  textarea:focus{border-color:var(--accent);}
+  textarea[readonly]{background:var(--accent-weak);}
+  .opts{display:flex; flex-direction:column; margin-top:4px;}
+  .opt{display:flex; align-items:flex-start; gap:10px; min-height:44px; padding:8px 4px; cursor:pointer; border-radius:8px;}
+  .opt:active{background:#f2f6f5;}
+  .opt input{width:18px; height:18px; accent-color:var(--accent); flex:0 0 auto; margin-top:3px;}
+  .opt .t{font-size:15px; line-height:1.4;}
+  .opt .e{font-size:12px; color:var(--muted); display:block;}
+  .diff{margin-top:12px; font-size:13.5px; color:var(--muted); font-variant-numeric:tabular-nums;}
+  .diff b{color:var(--ink);}
+  .actions{display:flex; gap:10px; margin-top:12px;}
+  button{
+    min-height:46px; border-radius:10px; font-size:15px; font-family:inherit; cursor:pointer;
+    border:1px solid var(--line); background:#fff; color:var(--ink); padding:0 14px;
+  }
+  button.primary{flex:1; background:var(--accent); border-color:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; gap:8px;}
+  button.primary svg{width:18px; height:18px; stroke:#fff; fill:none;}
+  button:active{transform:translateY(1px);}
+  footer{font-size:12.5px; color:var(--muted); margin-top:20px;}
+  footer p{margin:4px 0;}
+  footer a{color:var(--accent); text-decoration:none;}
+  .badge{display:inline-block; border:1px solid var(--line); border-radius:999px; padding:2px 10px; font-size:12px; background:#fff;}
+  #toast{
+    position:fixed; left:50%; bottom:32px; transform:translateX(-50%) translateY(16px);
+    background:#22242c; color:#fff; font-size:14px; padding:10px 18px; border-radius:999px;
+    opacity:0; pointer-events:none; transition:all .2s ease; max-width:86vw; z-index:10;
+  }
+  #toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M7 12h10M10 19h4"/></svg>
+    </div>
+    <div>
+      <h1>文本清洗台</h1>
+      <p class="sub">给经常从 PDF、网页、微信里复制文字的人：粘贴乱文本，勾几个选项，立刻变干净、可复制。</p>
+    </div>
+  </header>
+
+  <div class="card">
+    <label class="small" for="ta">把乱文本粘到这里</label>
+    <textarea id="ta" placeholder="例：从 PDF 复制的段落，一句一行还带  全角空格……粘进来试试"></textarea>
+  </div>
+
+  <div class="card">
+    <label class="small">勾选要做的清洗（按固定顺序执行：全角 → 标点 → 空格 → 空行 → 行号 → 合并）</label>
+    <div class="opts" id="opts"></div>
+    <div class="diff" id="diff">粘入文本后，这里显示清洗前后的字数变化。</div>
+    <div class="actions">
+      <button class="primary" id="copyBtn" type="button">
+        <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>
+        复制清洗结果
+      </button>
+      <button id="allBtn" type="button">全选</button>
+      <button id="resetBtn" type="button">默认</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <label class="small" for="out">清洗结果</label>
+    <textarea id="out" readonly placeholder="结果会出现在这里，点上面按钮一键复制"></textarea>
+  </div>
+
+  <footer>
+    <p id="buyLine"></p>
+    <p>边界：这里做的是纯文本清理，不会保留排版格式（不是 Word）；「加行号」会把序号写进文本里，复制出去就带着。</p>
+    <p>所有内容只保存在你自己浏览器的本地，不会上传到任何服务器。<a href="../">← 今晚的三件小工具</a></p>
+  </footer>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+var BUY_URL = "";
+
+var OPTS = [
+  { id: "half",   t: "全角转半角",                e: "１２３ＡＢＣ和全角空格 → 123ABC 和普通空格", def: false },
+  { id: "punc",   t: "中文标点转英文",            e: "。、「」“” → . , \" ", def: false },
+  { id: "spaces", t: "去行首尾空格、连续空格合一", e: "每行内的空格和 Tab 折成一个", def: true },
+  { id: "empty",  t: "删除空行",                  e: "只有空白字符的行整行去掉", def: true },
+  { id: "num",    t: "每行开头加行号",            e: "变成 1. 2. 3. 的样子", def: false },
+  { id: "merge",  t: "合并成一行",                e: "换行变空格，适合粘进别的输入框", def: false }
+];
+var DEFAULT_ON = { half: false, punc: false, spaces: true, empty: true, num: false, merge: false };
+
+function $(id){ return document.getElementById(id); }
+var ta = $("ta"), out = $("out"), diffEl = $("diff"), optsEl = $("opts"), toastEl = $("toast"), toastTimer = null;
+var boxes = {};
+
+function toast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 1600);
+}
+
+function fallbackCopy(text){
+  var t = document.createElement("textarea");
+  t.value = text; t.style.position = "fixed"; t.style.opacity = "0";
+  document.body.appendChild(t); t.focus(); t.select();
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+  document.body.removeChild(t);
+  return ok;
+}
+function copyText(text, cb){
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){ cb(true); }, function(){ cb(fallbackCopy(text)); });
+  } else { cb(fallbackCopy(text)); }
+}
+
+/* 清洗函数，按固定顺序调用 */
+function toHalfWidth(s){
+  return s.replace(/\u3000/g, " ").replace(/[\uFF01-\uFF5E]/g, function(ch){
+    return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0);
+  });
+}
+function zhPuncToEn(s){
+  return s
+    .replace(/。/g, ".")
+    .replace(/、/g, ",")
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'");
+}
+function collapseSpaces(s){
+  return s.split("\n").map(function(line){
+    return line.replace(/[ \t]+/g, " ").replace(/^ /, "").replace(/ $/, "");
+  }).join("\n");
+}
+function removeEmptyLines(s){
+  return s.split("\n").filter(function(line){ return line.trim() !== ""; }).join("\n");
+}
+function addLineNumbers(s){
+  return s.split("\n").map(function(line, i){ return (i + 1) + ". " + line; }).join("\n");
+}
+function mergeLines(s){
+  return s.split("\n").map(function(line){ return line.trim(); }).filter(Boolean).join(" ");
+}
+
+function applyAll(src, on){
+  var s = src;
+  if (on.half)   s = toHalfWidth(s);
+  if (on.punc)   s = zhPuncToEn(s);
+  if (on.spaces) s = collapseSpaces(s);
+  if (on.empty)  s = removeEmptyLines(s);
+  if (on.num)    s = addLineNumbers(s);
+  if (on.merge)  s = mergeLines(s);
+  return s;
+}
+function nospaceCount(s){
+  return Array.from(s.replace(/\s/g, "")).length;
+}
+
+function buildOpts(){
+  optsEl.innerHTML = "";
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem("textclean.opts") || "{}"); } catch (e) {}
+  OPTS.forEach(function(o){
+    var label = document.createElement("label");
+    label.className = "opt";
+    var input = document.createElement("input");
+    input.type = "checkbox";
+    input.checked = typeof saved[o.id] === "boolean" ? saved[o.id] : o.def;
+    input.addEventListener("change", update);
+    var span = document.createElement("span");
+    span.className = "t";
+    span.appendChild(document.createTextNode(o.t));
+    var ex = document.createElement("span");
+    ex.className = "e";
+    ex.textContent = o.e;
+    span.appendChild(ex);
+    label.appendChild(input);
+    label.appendChild(span);
+    optsEl.appendChild(label);
+    boxes[o.id] = input;
+  });
+}
+function getOn(){
+  var on = {};
+  OPTS.forEach(function(o){ on[o.id] = boxes[o.id].checked; });
+  return on;
+}
+
+function update(){
+  var on = getOn();
+  var result = ta.value ? applyAll(ta.value, on) : "";
+  out.value = result;
+  var a = nospaceCount(ta.value), b = nospaceCount(result);
+  if (ta.value === ""){
+    diffEl.innerHTML = "粘入文本后，这里显示清洗前后的字数变化。";
+  } else if (b === a){
+    diffEl.innerHTML = "字数没有变化（<b>" + a + "</b> 字 → <b>" + b + "</b> 字）。";
+  } else if (b < a){
+    diffEl.innerHTML = "<b>" + a + "</b> 字 → <b>" + b + "</b> 字，少了 " + (a - b) + " 字。";
+  } else {
+    diffEl.innerHTML = "<b>" + a + "</b> 字 → <b>" + b + "</b> 字，多了 " + (b - a) + " 字（行号会增加字数）。";
+  }
+  try {
+    localStorage.setItem("textclean.draft", ta.value);
+    localStorage.setItem("textclean.opts", JSON.stringify(on));
+  } catch (e) {}
+}
+
+$("copyBtn").addEventListener("click", function(){
+  if (!out.value){ toast("先粘文本并勾选清洗项"); return; }
+  copyText(out.value, function(ok){ toast(ok ? "已复制清洗结果" : "复制失败，请在结果框长按手动复制"); });
+});
+$("allBtn").addEventListener("click", function(){
+  OPTS.forEach(function(o){ boxes[o.id].checked = true; });
+  update(); toast("已全选");
+});
+$("resetBtn").addEventListener("click", function(){
+  OPTS.forEach(function(o){ boxes[o.id].checked = DEFAULT_ON[o.id]; });
+  update(); toast("已恢复默认勾选");
+});
+ta.addEventListener("input", update);
+
+buildOpts();
+try { ta.value = localStorage.getItem("textclean.draft") || ""; } catch (e) {}
+update();
+
+var buyLine = $("buyLine");
+if (BUY_URL){
+  var a = document.createElement("a");
+  a.href = BUY_URL; a.textContent = "购买正式版";
+  buyLine.appendChild(a);
+} else {
+  buyLine.innerHTML = '<span class="badge">内测免费</span> 收藏本页，随用随开。';
+}
+</script>
+</body>
+</html>
