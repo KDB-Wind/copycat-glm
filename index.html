@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN" data-zcode-design>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>今晚的三件小工具</title>
+<style>
+  :root{ --bg:#f4f4f8; --card:#fff; --ink:#1a1c23; --muted:#70737e; --line:#e5e6ec; --radius:14px; }
+  *{box-sizing:border-box;}
+  body{margin:0; font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--ink); line-height:1.55;}
+  .wrap{max-width:520px; margin:0 auto; padding:24px 16px calc(28px + env(safe-area-inset-bottom));}
+  h1{font-size:22px; margin:0 0 4px;}
+  .sub{color:var(--muted); font-size:14px; margin:0 0 20px;}
+  a.item{display:block; background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px; margin-bottom:12px; text-decoration:none; color:var(--ink); min-height:44px;}
+  a.item b{font-size:16px;}
+  a.item p{margin:4px 0 0; font-size:13.5px; color:var(--muted);}
+  .tag{display:inline-block; font-size:12px; border-radius:999px; padding:1px 10px; border:1px solid var(--line); color:var(--muted); margin-bottom:6px;}
+  footer{font-size:12.5px; color:var(--muted); margin-top:18px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>今晚的三件小工具</h1>
+  <p class="sub">都是打开就能用的小工具：不用登录、不用联网算，内容只存在你自己的浏览器里。</p>
+
+  <a class="item" href="p1/">
+    <span class="tag">字数</span>
+    <b>字数检查台</b>
+    <p>粘贴文案，实时对照小红书 / 抖音 / 微博 / 公众号的字数上限，超字数提前知道。</p>
+  </a>
+
+  <a class="item" href="p2/">
+    <span class="tag">文本</span>
+    <b>文本清洗台</b>
+    <p>从 PDF、网页、微信里复制出来的乱文本，一键去空行、去多余空格、全角转半角、加行号。</p>
+  </a>
+
+  <a class="item" href="p3/">
+    <span class="tag">分账</span>
+    <b>AA 分账计算</b>
+    <p>聚餐拼单后输入总额和人数，算出每人应付多少，生成一条能直接发群里的转账文案。</p>
+  </a>
+
+  <footer>三个页面均为静态网页，不收集任何数据。</footer>
+</div>
+</body>
+</html>

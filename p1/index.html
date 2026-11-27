@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-CN" data-zcode-design>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="粘贴文案，实时对照小红书、抖音、微博、公众号等平台的字数上限，超字数提前知道。">
+<meta name="color-scheme" content="light">
+<title>字数检查台 · 发出去之前，先看会不会超字数</title>
+<style>
+  :root{
+    --bg:#f4f4f8; --card:#ffffff; --ink:#1a1c23; --muted:#70737e; --line:#e5e6ec;
+    --accent:#5450e6; --accent-weak:#eeedfd; --ok:#0e9f6e; --warn:#c98a00; --bad:#d9483a;
+    --radius:14px; --input-font:16px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;}
+  body{
+    font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.55;
+  }
+  .wrap{max-width:520px; margin:0 auto; padding:20px 16px calc(28px + env(safe-area-inset-bottom));}
+  header{display:flex; gap:12px; align-items:flex-start; margin-bottom:18px;}
+  .logo{flex:0 0 auto; width:44px; height:44px; border-radius:12px; background:var(--accent); display:flex; align-items:center; justify-content:center;}
+  .logo svg{width:24px; height:24px; stroke:#fff; fill:none;}
+  h1{font-size:21px; line-height:1.3; margin:0;}
+  .sub{margin:2px 0 0; font-size:14px; color:var(--muted);}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:14px; margin-bottom:14px;}
+  label.small{display:block; font-size:13px; color:var(--muted); margin-bottom:6px;}
+  textarea{
+    width:100%; min-height:150px; resize:vertical; padding:12px; font-size:var(--input-font);
+    font-family:inherit; color:var(--ink); background:#fafafc; border:1px solid var(--line);
+    border-radius:10px; outline:none;
+  }
+  textarea:focus{border-color:var(--accent);}
+  .stats{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:12px;}
+  .stat{background:#fafafc; border:1px solid var(--line); border-radius:10px; padding:8px 4px; text-align:center;}
+  .stat b{display:block; font-size:17px; font-variant-numeric:tabular-nums;}
+  .stat span{font-size:12px; color:var(--muted);}
+  .actions{display:flex; gap:10px; margin-top:12px;}
+  button{
+    min-height:46px; border-radius:10px; font-size:15px; font-family:inherit; cursor:pointer;
+    border:1px solid var(--line); background:#fff; color:var(--ink); padding:0 16px;
+  }
+  button.primary{flex:1; background:var(--accent); border-color:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; gap:8px;}
+  button.primary svg{width:18px; height:18px; stroke:#fff; fill:none;}
+  button:active{transform:translateY(1px);}
+  .rows{display:flex; flex-direction:column; gap:12px;}
+  .row .top{display:flex; justify-content:space-between; align-items:baseline; gap:8px;}
+  .row .name{font-weight:600; font-size:15px;}
+  .row .hint{font-size:12px; color:var(--muted); font-weight:400;}
+  .row .state{font-size:13px; font-variant-numeric:tabular-nums; white-space:nowrap;}
+  .bar{height:6px; border-radius:3px; background:#ececf1; margin-top:6px; overflow:hidden;}
+  .bar i{display:block; height:100%; width:0; border-radius:3px; background:var(--ok); transition:width .18s ease;}
+  .row.ok .state{color:var(--ok);} .row.ok .bar i{background:var(--ok);}
+  .row.warn .state{color:var(--warn);} .row.warn .bar i{background:var(--warn);}
+  .row.bad .state{color:var(--bad); font-weight:600;} .row.bad .bar i{background:var(--bad);}
+  .empty-tip{font-size:13px; color:var(--muted); margin:0 0 12px;}
+  footer{font-size:12.5px; color:var(--muted); margin-top:20px;}
+  footer p{margin:4px 0;}
+  footer a{color:var(--accent); text-decoration:none;}
+  .badge{display:inline-block; border:1px solid var(--line); border-radius:999px; padding:2px 10px; font-size:12px; background:#fff;}
+  #toast{
+    position:fixed; left:50%; bottom:32px; transform:translateX(-50%) translateY(16px);
+    background:#22242c; color:#fff; font-size:14px; padding:10px 18px; border-radius:999px;
+    opacity:0; pointer-events:none; transition:all .2s ease; max-width:86vw; z-index:10;
+  }
+  #toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  @media (max-width:374px){ .stats{grid-template-columns:repeat(2,1fr);} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h13"/><circle cx="19" cy="17" r="2.4"/></svg>
+    </div>
+    <div>
+      <h1>字数检查台</h1>
+      <p class="sub">给写小红书、抖音、微博、公众号的人：粘贴文案，马上看到每个平台会不会超字数、超了几个字。</p>
+    </div>
+  </header>
+
+  <div class="card">
+    <label class="small" for="ta">把文案粘到这里</label>
+    <textarea id="ta" placeholder="例：周末去哪儿？这 5 个地方人少又出片……把标题和正文一起粘进来试试"></textarea>
+    <div class="stats">
+      <div class="stat"><b id="s-total">0</b><span>总字符</span></div>
+      <div class="stat"><b id="s-nospace">0</b><span>不含空格</span></div>
+      <div class="stat"><b id="s-han">0</b><span>汉字</span></div>
+      <div class="stat"><b id="s-lines">0</b><span>行数</span></div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="copyBtn" type="button">
+        <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>
+        复制文案
+      </button>
+      <button id="clearBtn" type="button">清空</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="empty-tip" id="emptyTip">在上方粘贴文案，这里会实时显示各平台是否超字数。</p>
+    <div class="rows" id="rows"></div>
+  </div>
+
+  <footer>
+    <p id="buyLine"></p>
+    <p>边界：按字符数（不含空格、换行）估算，各平台实际计数口径可能略有差异；上限取的是常见公开值，平台调整后请以发布页实际提示为准。</p>
+    <p>所有内容只保存在你自己浏览器的本地，不会上传到任何服务器。<a href="../">← 今晚的三件小工具</a></p>
+  </footer>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+var BUY_URL = "";
+
+var LIMITS = [
+  { name: "小红书标题", hint: "上限 20 字", limit: 20 },
+  { name: "抖音标题",   hint: "上限 55 字", limit: 55 },
+  { name: "公众号摘要", hint: "转发卡片那段话，上限 120 字", limit: 120 },
+  { name: "B 站标题",   hint: "上限 80 字", limit: 80 },
+  { name: "微博展开前", hint: "超过 140 字折叠成全文", limit: 140 },
+  { name: "小红书正文", hint: "上限 1000 字", limit: 1000 }
+];
+
+function $(id){ return document.getElementById(id); }
+var ta = $("ta"), rowsEl = $("rows"), toastEl = $("toast"), toastTimer = null;
+
+function toast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 1600);
+}
+
+function fallbackCopy(text){
+  var t = document.createElement("textarea");
+  t.value = text; t.style.position = "fixed"; t.style.opacity = "0";
+  document.body.appendChild(t); t.focus(); t.select();
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+  document.body.removeChild(t);
+  return ok;
+}
+function copyText(text, cb){
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){ cb(true); }, function(){ cb(fallbackCopy(text)); });
+  } else { cb(fallbackCopy(text)); }
+}
+
+function buildRows(){
+  rowsEl.innerHTML = "";
+  LIMITS.forEach(function(l){
+    var row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML =
+      '<div class="top">' +
+        '<span class="name">' + l.name + ' <span class="hint">' + l.hint + '</span></span>' +
+        '<span class="state"></span>' +
+      '</div>' +
+      '<div class="bar"><i></i></div>';
+    rowsEl.appendChild(row);
+  });
+}
+
+function update(){
+  var cps = Array.from(ta.value);
+  var total = cps.length;
+  var nospace = cps.filter(function(c){ return !/\s/.test(c); }).length;
+  var han = cps.filter(function(c){ return /\p{Script=Han}/u.test(c); }).length;
+  var lines = ta.value === "" ? 0 : ta.value.split("\n").length;
+  $("s-total").textContent = total;
+  $("s-nospace").textContent = nospace;
+  $("s-han").textContent = han;
+  $("s-lines").textContent = lines;
+  $("emptyTip").style.display = total === 0 ? "" : "none";
+
+  var rows = rowsEl.children;
+  LIMITS.forEach(function(l, i){
+    var row = rows[i];
+    var count = nospace;
+    var stateEl = row.querySelector(".state");
+    var fill = row.querySelector(".bar i");
+    row.className = "row";
+    if (count === 0){
+      stateEl.textContent = "上限 " + l.limit + " 字";
+      fill.style.width = "0";
+    } else if (count <= l.limit){
+      var left = l.limit - count;
+      var pct = count / l.limit * 100;
+      stateEl.textContent = "还剩 " + left + " 字";
+      fill.style.width = Math.max(4, pct) + "%";
+      row.classList.add(pct >= 85 ? "warn" : "ok");
+    } else {
+      stateEl.textContent = "超 " + (count - l.limit) + " 字";
+      fill.style.width = "100%";
+      row.classList.add("bad");
+    }
+  });
+  try { localStorage.setItem("copycheck.draft", ta.value); } catch (e) {}
+}
+
+$("copyBtn").addEventListener("click", function(){
+  var text = ta.value;
+  if (!text){ toast("先粘点文案进来"); return; }
+  copyText(text, function(ok){ toast(ok ? "已复制，去发布页粘贴吧" : "复制失败，请长按文本手动复制"); });
+});
+$("clearBtn").addEventListener("click", function(){
+  if (!ta.value){ return; }
+  if (confirm("清空当前文案？")){ ta.value = ""; update(); toast("已清空"); }
+});
+ta.addEventListener("input", update);
+
+try { ta.value = localStorage.getItem("copycheck.draft") || ""; } catch (e) {}
+
+var buyLine = $("buyLine");
+if (BUY_URL){
+  var a = document.createElement("a");
+  a.href = BUY_URL; a.textContent = "购买正式版";
+  buyLine.appendChild(a);
+} else {
+  buyLine.innerHTML = '<span class="badge">内测免费</span> 收藏本页，随用随开。';
+}
+
+buildRows();
+update();
+</script>
+</body>
+</html>
