@@ -111,7 +111,7 @@ var BUY_URL = "";
 
 var OPTS = [
   { id: "half",   t: "全角转半角",                e: "１２３ＡＢＣ和全角空格 → 123ABC 和普通空格", def: false },
-  { id: "punc",   t: "中文标点转英文",            e: "。、「」“” → . , \" ", def: false },
+  { id: "punc",   t: "中文标点转英文",            e: "。「“” → . , \" （「」直角引号保留）", def: false },
   { id: "spaces", t: "去行首尾空格、连续空格合一", e: "每行内的空格和 Tab 折成一个", def: true },
   { id: "empty",  t: "删除空行",                  e: "只有空白字符的行整行去掉", def: true },
   { id: "num",    t: "每行开头加行号",            e: "变成 1. 2. 3. 的样子", def: false },
